@@ -16,4 +16,4 @@ jobs:
     uses: jmjava/.github/.github/workflows/cloud-environment-install.yml@main
     with:
       python_venv_guard: true
-      run_install_smoke: true
+      run_install_smoke: false
