@@ -1,0 +1,19 @@
+name: Test Cloud Environment (org reusable)
+
+on:
+  pull_request:
+    paths:
+      - '.cursor/**'
+      - '.github/workflows/test-cloud-environment-org.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.cursor/**'
+      - '.github/workflows/test-cloud-environment-org.yml'
+
+jobs:
+  cloud-install:
+    uses: jmjava/.github/.github/workflows/cloud-environment-install.yml@main
+    with:
+      python_venv_guard: true
+      run_install_smoke: false
