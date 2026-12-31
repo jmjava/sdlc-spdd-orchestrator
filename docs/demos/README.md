@@ -91,7 +91,7 @@ OpenAI key for TTS: `../../.env` at repo root (gitignored).
 
 Default regen: `./generate-all.sh --retry-manim` (declarative specs under `animations/specs/*.scene.yaml`).
 
-Manual Pages publish: `./scripts/deploy-docs-pages-local.sh` from repo root after local MP4 regen (recordings gitignored on `main`).
+Manual Pages publish: `./scripts/deploy-docs-pages-local.sh` from repo root after local MP4 regen (recordings gitignored on `main`). CI workflow `.github/workflows/pages.yml` dry-runs that Pages tree build on pull requests and pushes; it does not publish.
 
 ## Related docs
 

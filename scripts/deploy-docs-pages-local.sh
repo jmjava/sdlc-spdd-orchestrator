@@ -69,11 +69,13 @@ fi
 : > "${STAGING}/.nojekyll"
 
 REMOTE="$(git -C "${ROOT}" remote get-url origin)"
+# Drop credentials from https://user:token@host URLs before logging.
+REMOTE_LOG="$(printf '%s\n' "${REMOTE}" | sed -E 's#://[^/@]+@#://#')"
 staged_mp4="$(find "${STAGING}/demos/recordings" -name '*.mp4' -type f 2>/dev/null | wc -l | tr -d ' ')"
 echo "Staging site at ${STAGING} ($(find "${STAGING}" -type f | wc -l) files; ${staged_mp4} mp4)"
 
 if [[ "${DRY_RUN}" -eq 1 ]]; then
-  echo "[dry-run] would push ${STAGING} → origin gh-pages (${REMOTE})"
+  echo "[dry-run] would push ${STAGING} → origin gh-pages (${REMOTE_LOG})"
   exit 0
 fi
 
