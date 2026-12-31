@@ -1,61 +1,58 @@
-# Automatic deploy on push is disabled.
 # GitHub Pages is published from the `gh-pages` branch via
-# `./scripts/deploy-docs-pages-local.sh` (see docs/demos/TOOLING.md).
-# Keep this workflow for optional manual runs only.
+# `./scripts/deploy-docs-pages-local.sh` (see docs/demos/README.md).
+# This workflow does not deploy. It dry-runs the Pages tree build so
+# pull requests and default-branch pushes can succeed without using
+# Actions Pages (`configure-pages` / `deploy-pages`), which conflicts
+# with branch publishing and the github-pages environment (gh-pages only).
 name: Deploy to GitHub Pages
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/pages.yml"
+      - "scripts/deploy-docs-pages-local.sh"
+      - "docs/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pages.yml"
+      - "scripts/deploy-docs-pages-local.sh"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: pages-validate-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  validate:
+    name: Validate Pages tree
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          lfs: true
-      - name: Cache-bust video URLs
-        env:
-          GITHUB_SHA: ${{ github.sha }}
+        uses: actions/checkout@v4
+
+      - name: Install rsync
         run: |
-          python3 <<'PY'
-          import os, pathlib, re
-          sha = os.environ["GITHUB_SHA"][:12]
-          path = pathlib.Path("docs/index.html")
-          if not path.exists():
-              exit(0)
-          text = path.read_text(encoding="utf-8")
-          new = re.sub(
-              r'src="(demos/recordings/[^"?]+\.mp4)(?:\?[^"]*)?"',
-              lambda m: f'src="{m.group(1)}?v={sha}"',
-              text,
-          )
-          new = re.sub(
-              r'poster="(demos/recordings/[^"?]+\.(?:png|jpg|jpeg|webp))(?:\?[^"]*)?"',
-              lambda m: f'poster="{m.group(1)}?v={sha}"',
-              new,
-          )
-          path.write_text(new, encoding="utf-8")
-          PY
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: docs
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          set -euo pipefail
+          if ! command -v rsync >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq rsync
+          fi
+
+      - name: Require docs entrypoint
+        run: |
+          set -euo pipefail
+          test -f docs/index.html
+          test -f scripts/deploy-docs-pages-local.sh
+
+      - name: Dry-run Pages tree build
+        run: |
+          set -euo pipefail
+          ./scripts/deploy-docs-pages-local.sh --dry-run | tee /tmp/pages-dry-run.log
+          grep -q 'Staging site at' /tmp/pages-dry-run.log
+          grep -q '\[dry-run\] would push' /tmp/pages-dry-run.log
